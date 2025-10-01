@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ML Simulation Lab — Interactive Visualizer</title>
+
+  <!-- Plotly for interactive charts -->
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+  <!-- Google font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Left controls -->
+    <aside id="controls" aria-label="Controls panel">
+      <h1>ML Simulation Lab</h1>
+      <div class="section">
+        <label for="taskSelect">Algorithm</label>
+        <select id="taskSelect" aria-label="Choose algorithm">
+          <option value="linreg">Linear Regression</option>
+          <option value="logreg">Logistic Regression</option>
+          <option value="naivebayes">Naive Bayes</option>
+          <option value="decisiontree">Decision Tree (visual)</option>
+          <option value="kmeans">K-Means</option>
+          <option value="hierarchical">Hierarchical Clustering</option>
+          <option value="biasvariance">Bias–Variance Demo</option>
+        </select>
+      </div>
+
+      <div class="section" id="dataControls">
+        <label>Dataset</label>
+        <div class="row">
+          <button id="genLinearBtn" class="small">Generate linear data</button>
+          <button id="genClusterBtn" class="small">Generate clusters</button>
+        </div>
+        <div class="row">
+          <label for="nPoints">Points</label>
+          <input id="nPoints" type="range" min="20" max="800" value="200" />
+          <input id="nPointsNum" type="number" min="10" max="2000" value="200" />
+        </div>
+
+        <div class="row">
+          <label for="noise">Noise</label>
+          <input id="noise" type="range" min="0" max="50" value="10" />
+          <input id="noiseNum" type="number" min="0" max="100" value="10" />
+        </div>
+
+        <div class="row">
+          <label for="seedInput">Random seed (optional)</label>
+          <input id="seedInput" type="number" placeholder="seed or blank" />
+        </div>
+
+        <div class="row">
+          <label><input id="showGrid" type="checkbox" checked /> Show grid</label>
+        </div>
+      </div>
+
+      <div class="section" id="algoParams">
+        <label>Algorithm Parameters</label>
+
+        <div id="linregParams" class="algoParamGroup">
+          <label for="lrIter">Iterations</label>
+          <input id="lrIter" type="number" min="1" max="2000" value="200" />
+          <label for="lrLR">Learning rate</label>
+          <input id="lrLR" type="number" min="0.0001" step="0.0001" value="0.01"/>
+          <label><input id="lrAnimate" type="checkbox" checked /> Animate gradient descent</label>
+        </div>
+
+        <div id="logregParams" class="algoParamGroup hidden">
+          <label for="logIter">Iterations</label>
+          <input id="logIter" type="number" value="500" />
+          <label for="logLR">Learning rate</label>
+          <input id="logLR" type="number" min="0.0001" step="0.0001" value="0.05"/>
+        </div>
+
+        <div id="kmeansParams" class="algoParamGroup hidden">
+          <label for="kClusters">K (clusters)</label>
+          <input id="kClusters" type="number" min="2" max="10" value="3" />
+          <label><input id="kAnimate" type="checkbox" checked /> Animate iterations</label>
+        </div>
+
+        <div id="dtParams" class="algoParamGroup hidden">
+          <label for="dtDepth">Max depth</label>
+          <input id="dtDepth" type="number" min="1" max="8" value="3" />
+        </div>
+
+        <div id="bvParams" class="algoParamGroup hidden">
+          <label for="bvMaxDeg">Max model complexity (degree)</label>
+          <input id="bvMaxDeg" type="range" min="0" max="12" value="6" />
+          <span id="bvMaxDegLabel">6</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <button id="runBtn" class="primary">Run Simulation</button>
+        <button id="stepBtn" class="secondary">Step</button>
+        <button id="resetBtn" class="secondary">Reset</button>
+      </div>
+
+      <div class="section smallNotes">
+        <p><strong>Short tips</strong></p>
+        <ul>
+          <li>Drag points in the plot to explore effect on fit.</li>
+          <li>Use keyboard shortcuts: R = run, S = step, E = export PNG.</li>
+        </ul>
+      </div>
+
+      <div class="section examples">
+        <label>Examples</label>
+        <button class="example" data-example="lin_easy">Linear: low noise</button>
+        <button class="example" data-example="lin_outlier">Linear: outlier</button>
+        <button class="example" data-example="cluster_3">Clusters (k=3)</button>
+      </div>
+
+      <footer class="small">
+        <div>ML Visualizer — teaching-first design</div>
+        <div class="muted">Vanilla JS · Plotly · No dependencies</div>
+      </footer>
+    </aside>
+
+    <!-- Center visualization -->
+    <main id="visual">
+      <div id="plot" role="img" aria-label="Interactive plot area"></div>
+
+      <div id="diagnostic" class="overlay hidden" aria-hidden="true">
+        <div><strong>Diagnostics</strong></div>
+        <div id="diagText">—</div>
+      </div>
+    </main>
+
+    <!-- Right explanation & calculations -->
+    <aside id="explain" aria-label="Explanation">
+      <div class="expHeader">
+        <h2>Explanation & Calculations</h2>
+        <button id="toggleExplain" aria-pressed="true">Collapse</button>
+      </div>
+
+      <div id="learningObjectives" class="card">
+        <h3>Learning Objectives</h3>
+        <ul>
+          <li>Understand how basic algorithms fit data.</li>
+          <li>Visualize errors & model behavior.</li>
+          <li>Observe bias–variance tradeoffs interactively.</li>
+        </ul>
+      </div>
+
+      <div id="explainContent" class="card">
+        <div id="stepText" class="stepText">Select an algorithm and run the simulation. I will explain each step in first-person, like a teacher.</div>
+        <div id="numericOutputs" class="outputs">
+          <!-- dynamic -->
+        </div>
+        <div id="explainControls" class="small">
+          <label><input type="checkbox" id="explainSteps" checked /> Explain step-by-step</label>
+          <label><input type="checkbox" id="showDiagnostics" /> Show diagnostics</label>
+          <label><input type="checkbox" id="colorblind" /> Colorblind palette</label>
+        </div>
+      </div>
+
+      <div id="quizPanel" class="card hidden">
+        <h3>Quiz Mode</h3>
+        <div id="quizQuestion">—</div>
+        <div id="quizControls">
+          <button id="quizReveal">Reveal Answer</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Core utils and app -->
+  <script src="utils.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
